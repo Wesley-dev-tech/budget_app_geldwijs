@@ -32,16 +32,16 @@ export function breakdown(list: Occurrence[]): Share[] {
     .map(([category, cents]) => ({ category: category, name: category.name, cents: cents, percent: percent((cents / sum) * 100) }));
 }
 
-// Voor een kleine tegel: hoogstens 4 delen. Zijn er meer categorieen, dan de 3 grootste en de rest samen.
-export function threeAndRest(list: Occurrence[]): Share[] {
+// Voor een kleine tegel: hoogstens een paar delen. Zijn er meer categorieen, dan de grootste en de rest samen.
+export function largestAndRest(list: Occurrence[], count = 4): Share[] {
   const all = breakdown(list);
-  if (all.length <= 4) {
+  if (all.length <= count) {
     return all;
   }
-  const shares = all.slice(0, 3);
+  const shares = all.slice(0, count - 1);
   const sum = all.reduce((t, s) => t + s.cents, 0);
-  const cents = all.slice(3).reduce((t, s) => t + s.cents, 0);
+  const cents = all.slice(count - 1).reduce((t, s) => t + s.cents, 0);
   // Het restje is 100 min de andere, zo is het samen altijd 100 %
   const rest = (cents / sum) * 100 > 1 ? 100 - shares.reduce((t, s) => t + Math.round((s.cents / sum) * 100), 0) : 0.5;
-  return [...shares, { category: null, name: `Andere (${all.length - 3})`, cents: cents, percent: percent(rest) }];
+  return [...shares, { category: null, name: `Andere (${all.length - count + 1})`, cents: cents, percent: percent(rest) }];
 }

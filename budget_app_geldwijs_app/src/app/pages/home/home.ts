@@ -13,7 +13,7 @@ import { perTile } from '../../services/groups';
 import { Ledger } from '../../services/ledger';
 import { euro, percent } from '../../services/money';
 import { Sheets } from '../../services/sheets';
-import { Share, breakdown, newestFirst, threeAndRest, total } from '../../services/totals';
+import { Share, breakdown, largestAndRest, newestFirst, total } from '../../services/totals';
 import { View } from '../../services/view';
 
 // De kleuren van de delen in de balk, van het thema
@@ -181,7 +181,7 @@ export class Home implements OnInit {
   saved = computed(() => this.savedPerMonth().reduce((sum, month) => sum + month.cents, 0));
 
   // De verdeling van de uitgaven
-  shares = computed(() => threeAndRest(this.list()));
+  shares = computed(() => largestAndRest(this.list()));
   categoryCount = computed(() => breakdown(this.list()).length);
 
   // Wat er het laatst gebeurde, tot en met vandaag, van deze en de vorige maand
