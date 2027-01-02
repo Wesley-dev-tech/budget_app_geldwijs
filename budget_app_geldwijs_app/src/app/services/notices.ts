@@ -1,9 +1,19 @@
 import { Service, signal } from '@angular/core';
 
+// Op een computer is er plaats voor meer: een kop boven de melding, 1 zin en 3 tegels eronder
+export interface WideNotice {
+  icon: string;
+  title: string;
+  subtitle: string;
+  line: string;
+  tiles: { icon: string; title: string; text: string }[];
+}
+
 // De tekst onder de titel: elke zin op een eigen regel, met eventueel een bedrag in het groot erboven
 export interface NoticeText {
   amount?: string;
   lines: string[];
+  wide?: WideNotice;   // op een computer in plaats van de zinnen
 }
 
 export interface Notice {

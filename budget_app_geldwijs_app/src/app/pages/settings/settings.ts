@@ -17,6 +17,16 @@ import { Notices } from '../../services/notices';
 import { Screen } from '../../services/screen';
 import { iconOf } from '../../services/icons';
 
+// De melding bij Afmelden op een computer
+const SIGN_OUT = {
+  icon: 'right-from-bracket', title: 'Afmelden', line: 'Je kan op elk moment opnieuw aanmelden.',
+  tiles: [
+    { icon: 'mobile-screen-button', title: 'Dit toestel', text: 'Je gegevens worden gewist' },
+    { icon: 'cloud', title: 'Online', text: 'Alles blijft bewaard' },
+    { icon: 'key', title: 'Aanmelden', text: 'Met je wachtwoord' }
+  ]
+};
+
 interface Tile {
   icon: string;
   name: string;
@@ -140,7 +150,8 @@ export class Settings {
   askSignOut() {
     const stored = DEMO ? [] : ['Je gegevens verdwijnen van dit toestel.', 'Online blijft alles bewaard.'];
     const lines = [...stored, 'Aanmelden doe je met je wachtwoord.'];
-    this.notices.ask('Afmelden?', { lines: lines }, 'Afmelden', () => {
+    const wide = DEMO ? undefined : { ...SIGN_OUT, subtitle: this.account.current()?.email ?? '' };
+    this.notices.ask('Afmelden?', { lines: lines, wide: wide }, 'Afmelden', () => {
       this.lock.signOut().catch((error) => this.notices.error('Afmelden is niet gelukt', { lines: [messageOf(error)] }));
     });
   }
