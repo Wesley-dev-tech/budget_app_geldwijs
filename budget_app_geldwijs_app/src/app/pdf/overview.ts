@@ -1,8 +1,9 @@
 // Het overzicht van een maand of een jaar, met dezelfde tegels als de tabbladen Maand en Jaar.
-// Past alles op 1 blad, dan staat het op 1 blad. Anders volgen de verrichtingen per week of per maand op de volgende bladen.
+// Elk overzicht heeft dezelfde indeling: de totalen, de uitgaven per categorie in 2 kolommen en de verrichtingen in 2 kolommen.
+// Past dat niet op 1 blad, dan lopen de verrichtingen gewoon verder op het volgende.
 import { Occurrence } from '../models/transaction';
 import { APP_NAME } from '../services/brand';
-import { capitalize, dayOf, formatDate, monthAndYear, monthName, monthOf, monthsOfYear, shortDate, weeksOf } from '../services/dates';
+import { capitalize, monthAndYear, monthName, monthOf, monthsOfYear, shortDate } from '../services/dates';
 import { euro, plain, signed } from '../services/money';
 import { Share, balanceName, breakdown, total } from '../services/totals';
 import { Color, Drawing, HEIGHT, Mark, WIDTH, clean, widthOf, wrap } from './drawing';
@@ -19,9 +20,12 @@ const LOW = 39;                                   // de regels van een lijst wor
 const HALF = (INNER - 2 * PAD - 32) / 2;          // een lijst heeft 2 kolommen
 const COLUMNS = [LEFT + PAD, RIGHT - PAD - HALF];
 const ICON = 32;
+const HIGH = 56;                                  // en nooit hoger
+const FEW = 4;                                    // zoveel regels staan er minstens samen op een blad
 const LINE = 18;                                  // een extra regel bij een lange omschrijving
 const TOP = 40 + 54 + GAP + 52 + GAP;             // onder de titel van het blad
-const FULL = BOTTOM - TOP;                        // de ruimte op een blad
+
+const CATEGORIES = 'Uitgaven per categorie';
 
 export interface OverviewInput {
   period: string;             // JJJJ-MM voor een maand, JJJJ voor een jaar
@@ -30,9 +34,8 @@ export interface OverviewInput {
   today: string;
 }
 
-// Verrichtingen onder 1 titel, verdeeld over regels met links en rechts een verrichting
+// Een verrichting, met haar omschrijving verdeeld over regels
 interface Entry { occurrence: Occurrence; lines: string[] }
-interface Group { title: string; entries: Entry[] }
 
 export function drawOverview(input: OverviewInput): Mark[][] {
   const { period, list } = input;
@@ -50,9 +53,8 @@ export function drawOverview(input: OverviewInput): Mark[][] {
   if (!entries.length) {
     paper.empty();
   } else if (!paper.fitsOnOne(shares, entries)) {
-    paper.categories(shares, isYear ? period : monthAndYear(period));
-    const groups = isYear ? perMonth(period, entries) : perWeek(period, entries);
-    paper.groups(`Verrichtingen van ${isYear ? period : monthAndYear(period)}`, groups, shares.length > 0);
+    paper.categories(title, shares, entries);
+    paper.sheets(title, entries);
   }
   paper.finish(input.today.slice(0, 4));
   return paper.pages;
@@ -64,11 +66,6 @@ const toEntry = (occurrence: Occurrence): Entry => ({
   lines: wrap(clean(occurrence.description) || occurrence.category.name, 15, 'strong', HALF - ICON - 24 - widthOf(signedAmount(occurrence), 16, 'title')),
 });
 
-const perMonth = (year: string, entries: Entry[]): Group[] => monthsOfYear(year)
-  .map((month) => ({ title: capitalize(monthName(month)), entries: entries.filter(({ occurrence }) => monthOf(occurrence.date) === month) }));
-const perWeek = (month: string, entries: Entry[]): Group[] => weeksOf(month)
-  .map(({ from, to }) => ({ title: `${from === to ? '' : dayOf(from) + ' tot '}${formatDate(to, { day: 'numeric', month: 'long' })}`, entries: entries.filter(({ occurrence }) => occurrence.date >= from && occurrence.date <= to) }));
-
 const rowsOf = (items: unknown[]) => Math.ceil(items.length / 2);
 // Hoeveel hoger elke regel moet zijn voor lange omschrijvingen, links of rechts
 function extras(entries: Entry[]): number[] {
@@ -78,38 +75,13 @@ function extras(entries: Entry[]): number[] {
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 const heightOf = (entries: Entry[], row: number) => HEAD + FOOT + rowsOf(entries) * row + sum(extras(entries));
 
-// Verdeelt de groepen over bladen. Wat niet op een blad past, gaat verder op het volgende.
-function divide(groups: Group[], first: number, keepTogether: boolean): Group[][] {
-  const sheets: Group[][] = [[]];
-  let space = first + GAP;
-  const next = () => {
-    sheets.push([]);
-    space = FULL + GAP;
-  };
-  for (const { title, entries } of groups) {
-    for (let rest = entries; rest.length;) {
-      const fits = (rows: number) => heightOf(rest.slice(0, 2 * rows), LOW) + GAP <= space;
-      const all = rowsOf(rest);
-      let rows = all;
-      while (rows && !fits(rows)) {
-        rows--;
-      }
-      // nooit 1 regel alleen op het volgende blad
-      if (all - rows === 1 && rows > 1) {
-        rows--;
-      }
-      const isCut = rows < all && ((keepTogether && heightOf(rest, LOW) <= FULL) || rows < 3);
-      if (isCut && space < FULL + GAP) {
-        next();
-        continue;
-      }
-      const part = rest.slice(0, 2 * Math.max(1, rows));
-      sheets.at(-1)!.push({ title: rest === entries ? title : title + ', vervolg', entries: part });
-      space -= heightOf(part, LOW) + GAP;
-      rest = rest.slice(part.length);
-    }
+// Hoeveel regels er in deze ruimte passen. Een lijst van n regels toont links de eerste n en rechts de volgende n.
+function rowsIn(entries: Entry[], space: number): number {
+  let rows = rowsOf(entries);
+  while (rows && heightOf(entries.slice(0, 2 * rows), LOW) > space) {
+    rows--;
   }
-  return sheets;
+  return rows;
 }
 
 class Overview extends Drawing {
@@ -233,56 +205,25 @@ class Overview extends Drawing {
       return false;
     }
     if (shares.length) {
-      this.shareColumns('Uitgaven per categorie', shares, shares[0].cents, Math.min(row, 70));
+      this.shareColumns(CATEGORIES, shares, shares[0].cents, Math.min(row, 70));
     }
     this.entries('Verrichtingen', entries, Math.min(row, 70));
     return true;
   }
 
-  // De uitgaven per categorie: onder elkaar als het kan, anders in 2 kolommen en zo nodig verder op het volgende blad
-  categories(shares: Share[], period: string) {
-    if (!shares.length) {
-      return;
-    }
-    const row = (this.space - HEAD - 62) / shares.length;
-    if (row >= 30) {
-      this.shareList(shares, Math.min(row, 80));
-      return;
-    }
-    const title = 'Uitgaven per categorie';
+  // De uitgaven per categorie. Eronder beginnen de verrichtingen al, tenzij er daarvoor te weinig plaats is: dan vult deze tegel het blad.
+  categories(title: string, shares: Share[], entries: Entry[]) {
     for (let rest = shares; rest.length;) {
-      const count = 2 * Math.floor((this.space - HEAD - FOOT) / LOW);
-      const part = rest.slice(0, count);
-      this.shareColumns(rest === shares ? title : title + ', vervolg', part, shares[0].cents, Math.min(56, (this.space - HEAD - FOOT) / rowsOf(part)));
-      rest = rest.slice(count);
-      if (rest.length) {
-        this.start('Uitgaven van ' + period);
+      if (rest !== shares) {
+        this.start(title);
       }
+      const part = rest.slice(0, 2 * Math.floor((this.space - HEAD - FOOT) / LOW));
+      rest = rest.slice(part.length);
+      const rows = rowsOf(part);
+      const below = this.space - HEAD - FOOT - rows * LOW - GAP;
+      const row = !rest.length && rowsIn(entries, below) >= FEW ? LOW : Math.min(HIGH, (this.space - HEAD - FOOT) / rows);
+      this.shareColumns(part.length + rest.length === shares.length ? CATEGORIES : CATEGORIES + ', vervolg', part, shares[0].cents, row);
     }
-  }
-
-  private shareList(shares: Share[], row: number) {
-    const isLarge = row > 50;
-    const size = isLarge ? 38 : Math.min(ICON, row - 3);
-    const [amount, percent] = [Math.max(...shares.map(({ cents }) => widthOf(plain(cents), 17.5, 'title'))), 56];
-    const bar = { x: LEFT + PAD + size + 166, end: RIGHT - PAD - percent - amount - 26 };
-    const bottom = HEAD + shares.length * row;
-    this.glass(bottom + 62);
-    this.heading('Uitgaven per categorie');
-    shares.forEach(({ category, name, cents, percent }, i) => {
-      const top = this.y + HEAD + i * row;
-      const middle = top + row / 2;
-      this.line(LEFT + PAD, top, INNER - 2 * PAD, 'lijn');
-      this.badge(category!.icon, LEFT + PAD, middle, size);
-      this.text(name, LEFT + PAD + size + 14, middle + 5.3, { size: isLarge ? 16 : 15, max: bar.x - LEFT - PAD - size - 24 });
-      this.bar(bar.x, middle, bar.end - bar.x, isLarge ? 11 : 9, cents / shares[0].cents);
-      this.text(plain(cents), RIGHT - PAD - 60, middle + 5.8, { size: isLarge ? 17.5 : 16, font: 'title', align: 'right' });
-      this.text(percent, RIGHT - PAD, middle + 5.3, { size: isLarge ? 16 : 15, align: 'right' });
-    });
-    this.line(LEFT + PAD, this.y + bottom, INNER - 2 * PAD, 'roos', 1.5);
-    this.text('Totaal', LEFT + PAD, this.y + bottom + 29, { font: 'strong' });
-    this.text(euro(sum(shares.map(({ cents }) => cents))), RIGHT - PAD, this.y + bottom + 29, { size: 17, font: 'title', align: 'right' });
-    this.y += bottom + 62 + GAP;
   }
 
   // Een tegel met regels in 2 kolommen, eerst links naar onder en dan rechts
@@ -326,24 +267,27 @@ class Overview extends Drawing {
     });
   }
 
-  // Een week of maand blijft samen op 1 blad, zolang dat geen extra blad kost. De regels worden hoger tot het blad vol is.
-  groups(title: string, groups: Group[], onNewPage: boolean) {
-    const space = onNewPage ? FULL : this.space;
-    const whole = divide(groups, space, true);
-    const split = divide(groups, space, false);
-    const sheets = split.length < whole.length ? split : whole;
-    sheets.forEach((sheet, i) => {
-      if (!sheet.length) {
-        return;
+  // Alle verrichtingen na elkaar, op zoveel bladen als nodig. Op elk blad zijn de regels even hoog als op het eerste.
+  sheets(title: string, entries: Entry[]) {
+    let height = HIGH;
+    for (let rest = entries; rest.length;) {
+      let rows = rowsIn(rest, this.space);
+      const all = rowsOf(rest);
+      if (rows < Math.min(FEW, all)) {
+        this.start(title);
+        rows = Math.max(1, rowsIn(rest, this.space));
       }
-      if (i || onNewPage) {
+      // nooit maar een paar regels op het laatste blad
+      if (all > rows && all - rows < FEW && rows >= 2 * FEW) {
+        rows = all - FEW;
+      }
+      const part = rest.slice(0, 2 * rows);
+      height = Math.min(height, (this.space - HEAD - FOOT - sum(extras(part))) / rows);
+      this.entries(rest === entries ? 'Verrichtingen' : 'Verrichtingen, vervolg', part, height);
+      rest = rest.slice(part.length);
+      if (rest.length) {
         this.start(title);
       }
-      const fixed = sum(sheet.map(({ entries }) => heightOf(entries, 0))) + (sheet.length - 1) * GAP;
-      const row = Math.min(56, (this.space - fixed) / sum(sheet.map(({ entries }) => rowsOf(entries))));
-      for (const group of sheet) {
-        this.entries(group.title, group.entries, row);
-      }
-    });
+    }
   }
 }
