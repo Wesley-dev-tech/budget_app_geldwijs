@@ -1,10 +1,11 @@
 import { Service, computed, inject, signal } from '@angular/core';
 import { TypeCode } from '../models/category';
-import { Occurrence } from '../models/transaction';
+import { FrequencyCode, Occurrence } from '../models/transaction';
 import { Clock } from './clock';
 import { addMonths, formatDate, monthName, monthOf } from './dates';
+import { Fact } from './insights';
 import { Ledger } from './ledger';
-import { plain } from './money';
+import { euro, plain } from './money';
 
 // Een bedrag dat elke week of elke maand terugkomt, met wat het deze maand samen is
 export interface FixedAmount {
@@ -28,6 +29,25 @@ export class Fixed {
   all = computed(() => this.build());
   list = computed(() => this.all().filter((fixed) => fixed.next.category.typeCode === this.type()));
   total = computed(() => this.list().reduce((sum, fixed) => sum + fixed.cents, 0));
+
+  // De lijst in cijfers, voor een computer
+  facts = computed<Fact[]>(() => {
+    const list = this.list();
+    const sum = (frequencyCode: FrequencyCode) => list
+      .filter((fixed) => fixed.next.recurrence?.frequencyCode === frequencyCode)
+      .reduce((total, fixed) => total + fixed.cents, 0);
+    const next = list.map((fixed) => fixed.next.date).filter((date) => date >= this.clock.today()).sort()[0];
+    return [
+      { icon: 'calendar-week', name: 'Elke week', value: euro(sum('week')) },
+      { icon: 'calendar', name: 'Elke maand', value: euro(sum('month')) },
+      { icon: 'arrow-trend-up', name: 'Hoogste bedrag', value: euro(Math.max(0, ...list.map((fixed) => fixed.next.amountCents))) },
+      { icon: 'calendar-day', name: 'Volgende keer', value: next ? formatDate(next, { day: 'numeric', month: 'long' }) : 'Nog niet' }
+    ];
+  });
+
+  countOf(type: TypeCode) {
+    return this.all().filter((fixed) => fixed.next.category.typeCode === type).length;
+  }
 
   private build(): FixedAmount[] {
     const today = this.clock.today();

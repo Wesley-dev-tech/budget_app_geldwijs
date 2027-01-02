@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faPlus, faRepeat, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faPlus, faRepeat, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { Modal } from '../../directives/modal';
 import { ScrollHint } from '../../directives/scroll-hint';
 import { TypeCode } from '../../models/category';
@@ -11,6 +11,8 @@ import { Fixed } from '../../services/fixed';
 import { Ledger } from '../../services/ledger';
 import { euro } from '../../services/money';
 import { Notices } from '../../services/notices';
+import { Screen } from '../../services/screen';
+import { FactList } from '../fact-list/fact-list';
 import { iconOf } from '../../services/icons';
 
 // Hoe het heet bij geen of meer, en bij 1
@@ -19,11 +21,17 @@ const NAMES: Record<TypeCode, { many: string; one: string }> = {
   expense: { many: 'vaste uitgaven', one: 'vaste uitgave' }
 };
 
+// De keuze op een computer, als 2 tegels
+const TYPES: { code: TypeCode; name: string; icon: string }[] = [
+  { code: 'income', name: 'Inkomsten', icon: 'plus' },
+  { code: 'expense', name: 'Uitgaven', icon: 'minus' }
+];
+
 // Het venster met de vaste bedragen: alles wat elke week of elke maand terugkomt, met wat het deze maand samen is.
 // Een bedrag wijzig je in het formulier. Daarna keert de app terug naar dit venster.
 @Component({
   selector: 'app-fixed-dialog',
-  imports: [FaIconComponent, Modal, ScrollHint],
+  imports: [FaIconComponent, FactList, Modal, ScrollHint],
   template: `
     <dialog class="venster blad" aria-labelledby="fixed-title" [appModal]="notices.current() === null" (closed)="close()">
       <div class="venster-kop">
@@ -35,15 +43,29 @@ const NAMES: Record<TypeCode, { many: string; one: string }> = {
         <button type="button" class="rond sluit" aria-label="Sluiten" (click)="close()"><fa-icon [icon]="faXmark" /></button>
       </div>
       <div class="vastkop">
-        <div class="wissel" role="group" aria-label="Soort" [attr.data-stand]="isExpense() ? 1 : 0">
-          <button type="button" [attr.aria-pressed]="!isExpense()" (click)="fixed.type.set('income')">Inkomsten</button>
-          <button type="button" [attr.aria-pressed]="isExpense()" (click)="fixed.type.set('expense')">Uitgaven</button>
-        </div>
+        @if (!screen.isDesktop()) {
+          <div class="wissel" role="group" aria-label="Soort" [attr.data-stand]="isExpense() ? 1 : 0">
+            <button type="button" [attr.aria-pressed]="!isExpense()" (click)="fixed.type.set('income')">Inkomsten</button>
+            <button type="button" [attr.aria-pressed]="isExpense()" (click)="fixed.type.set('expense')">Uitgaven</button>
+          </div>
+        }
         <div class="donker vastsom" role="status">
           <span><b>Samen in {{ fixed.monthName() }}</b><small>{{ count() }}</small></span>
           <strong>{{ total() }}</strong>
         </div>
+        @if (screen.isDesktop()) {
+          @for (type of TYPES; track type.code) {
+            <button type="button" class="keuzerij" role="radio" [attr.aria-checked]="fixed.type() === type.code" (click)="fixed.type.set(type.code)">
+              <span class="vak"><fa-icon [icon]="iconOf(type.icon)" /></span>
+              <span><b>{{ type.name }}</b><small>{{ countOf(type.code) }}</small></span>
+              <span class="vink"><fa-icon [icon]="faCheck" /></span>
+            </button>
+          }
+        }
       </div>
+      @if (screen.isDesktop()) {
+        <app-fact-list class="vastcijfers" title="In cijfers" [facts]="fixed.facts()" />
+      }
       <div class="blad-lijst vastlijst" appScrollHint>
         @for (item of fixed.list(); track item.key) {
           <button type="button" class="regel" (click)="edit(item.next)">
@@ -71,19 +93,25 @@ export class FixedDialog {
   fixed = inject(Fixed);
   ledger = inject(Ledger);
   notices = inject(Notices);
+  screen = inject(Screen);
 
+  faCheck = faCheck;
   faPlus = faPlus;
   faRepeat = faRepeat;
   faXmark = faXmark;
   iconOf = iconOf;
 
+  TYPES = TYPES;
+
   isExpense = computed(() => this.fixed.type() === 'expense');
   names = computed(() => NAMES[this.fixed.type()]);
   total = computed(() => euro(this.fixed.total()));
-  count = computed(() => {
-    const count = this.fixed.list().length;
-    return `${count} ${count === 1 ? this.names().one : this.names().many}`;
-  });
+  count = computed(() => this.countOf(this.fixed.type()));
+
+  countOf(type: TypeCode) {
+    const count = this.fixed.countOf(type);
+    return `${count} ${count === 1 ? NAMES[type].one : NAMES[type].many}`;
+  }
 
   // De volgende keer staan de uitgaven er weer eerst
   close() {
