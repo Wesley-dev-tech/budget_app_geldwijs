@@ -8,15 +8,19 @@ import { Category } from '../../models/category';
 import { Occurrence } from '../../models/transaction';
 import { Draft } from '../../services/draft';
 import { Ledger } from '../../services/ledger';
+import { Screen } from '../../services/screen';
 import { SheetButton, Sheets } from '../../services/sheets';
+import { FactList } from '../fact-list/fact-list';
+import { ShareBars } from '../share-bars/share-bars';
 import { ShareList } from '../share-list/share-list';
 import { TransactionGroups } from '../transaction-groups/transaction-groups';
+import { ValueChart } from '../value-chart/value-chart';
 import { iconOf } from '../../services/icons';
 
 // De pop-up met details. Wat erin staat, bepaalt services/sheets.ts.
 @Component({
   selector: 'app-sheet',
-  imports: [FaIconComponent, Modal, ScrollHint, ShareList, Swipe, TransactionGroups],
+  imports: [FaIconComponent, FactList, Modal, ScrollHint, ShareBars, ShareList, Swipe, TransactionGroups, ValueChart],
   template: `
     <dialog class="venster blad" aria-labelledby="sheet-title" [appModal]="sheets.isOpen()" (closed)="sheets.close()"
             (appSwipe)="step($event)">
@@ -58,13 +62,21 @@ import { iconOf } from '../../services/icons';
           <span>Totaal</span>
           <strong>{{ sheet.total }}</strong>
         </div>
+        @if (screen.isDesktop()) {
+          <app-value-chart [title]="sheet.insight.chart.title" [columns]="sheet.insight.chart.columns" />
+          @if (sheet.insight.shares; as shares) {
+            <app-share-bars class="tweede" [shares]="shares" />
+          } @else if (sheet.insight.facts; as facts) {
+            <app-fact-list class="tweede" [title]="facts.title" [facts]="facts.list" />
+          }
+        }
         <div class="row g-2 venster-voet">
           @for (button of sheet.buttons; track button.type) {
             <div class="col">
               <button type="button" class="knop" [class]="button.type === 'income' ? 'framboos' : 'wijn'" [disabled]="!ledger.isReady()"
                       (click)="add(button)">
                 <fa-icon [icon]="button.type === 'income' || button.label === 'Toevoegen' ? faPlus : faMinus" />
-                {{ button.label }}
+                {{ labelOf(button) }}
               </button>
             </div>
           }
@@ -76,6 +88,7 @@ import { iconOf } from '../../services/icons';
 export class Sheet {
   sheets = inject(Sheets);
   ledger = inject(Ledger);
+  screen = inject(Screen);
   private draft = inject(Draft);
   private list = viewChild<ElementRef<HTMLElement>>('list');
 
@@ -97,6 +110,14 @@ export class Sheet {
         list.scrollTop = untracked(this.sheets.scroll);
       }
     });
+  }
+
+  // Op een computer is er plaats om te zeggen wat je toevoegt
+  labelOf(button: SheetButton) {
+    if (this.screen.isDesktop() && button.label === 'Toevoegen') {
+      return button.type === 'income' ? 'Inkomsten toevoegen' : 'Uitgaven toevoegen';
+    }
+    return button.label;
   }
 
   private remember() {
