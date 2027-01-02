@@ -29,7 +29,7 @@ The app is being built screen by screen. The four tabs are finished: **Home**, *
 - **Delete your account:** the app shows what disappears, asks for your password or your PIN code, and then asks once more if you are sure. Everything is then removed, on the phone and in the database.
 - **Two color themes:** pink or olive, both in light and dark. You see the theme right away, and it is saved with your account.
 - **Your own categories:** a name and one of 60 icons. Change or delete them later: entries that already use a deleted category keep its name.
-- **Save as PDF:** a month or a whole year as a document with the same tiles as the app: the totals, the expenses per category and every entry by date. A quiet month fits on one page, a busy one continues on the next. It uses the colors of your theme, and the pop-up shows it before you save it.
+- **Save as PDF:** a month or a whole year as a document with the same tiles as the app: the totals, the expenses per category and every entry by date. The layout is always the same: a quiet month fits on one page, and in a busy one the list of entries continues on the next. It uses the colors of your theme, and the pop-up shows it before you save it.
 - **Details everywhere:** tap an amount, a day, a week or a category and a pop-up shows every entry behind it.
 - **Offline first:** every change is saved on the phone and then sent to the database, as soon as there is a connection.
 
@@ -39,7 +39,7 @@ The app is being built screen by screen. The four tabs are finished: **Home**, *
 
 ![Four pop-ups for the superadmin: the list of users, the role of a user, the code of an invitation, and deleting a user with the PIN code](docs/users.webp)
 
-![Two pages of the PDF: a month on one page, and the first page of a year](docs/pdf.webp)
+![Two pages of the PDF: the first page of a month and the first page of a year](docs/pdf.webp)
 
 The app is made for the iPhone first, but it also runs on a computer. There, Home, Month, Year and Settings use the full width of a laptop or a large screen, and everything you swipe on the iPhone has arrows or a scrollbar for the mouse. Month then shows the calendar, the weeks, the categories and all entries side by side, and Year shows the months next to the categories. Settings groups everything in three panels. The forms open in a window on top of the page you came from. Coming next: the same for the pop-ups and the login screens.
 
