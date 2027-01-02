@@ -1,15 +1,15 @@
 # Geldwijs
 
-It's a budget app for the iPhone, made as an installable web app (PWA). You add your income and expenses, and the app works out the rest: what's left this month, where the money went and how the year is going. The interface is in Dutch.
+It's a budget app for the iPhone and the desktop, made as an installable web app (PWA). You add your income and expenses, and the app works out the rest: what's left this month, where the money went and how the year is going. The interface is in Dutch.
 
 - `budget_app_geldwijs_api`: the REST API, built with Node.js and Express 5.
 - `budget_app_geldwijs_app`: the Angular 22 app, which uses the REST API.
 
-![Six screens of Geldwijs: the home screen, the month with its calendar, the year per month, the year per category, the settings and adding an expense](docs/screenshot.webp)
+![The home screen of Geldwijs on a desktop and on an iPhone, next to each other](docs/geldwijs.webp)
 
 ## Status
 
-The app is being built screen by screen. The four tabs are finished: **Home**, **Maand** (month), **Jaar** (year) and **Instellingen** (settings). So are the screens to add and change income and expenses, saving a month or a year as a PDF, the fixed amounts, your PIN code, your profile, your password, the two color themes, deleting your account, managing the users and all the login screens. Geldwijs is not online yet.
+The app is being built screen by screen. The four tabs are finished: **Home**, **Maand** (month), **Jaar** (year) and **Instellingen** (settings). So are the screens to add and change income and expenses, saving a month or a year as a PDF, the fixed amounts, your PIN code, your profile, your password, the two color themes, deleting your account, managing the users and all the login screens. On a desktop, the tabs, the forms and the pop-ups have their own layout. Coming next: the same for the login screens. Geldwijs is not online yet.
 
 ## What it does
 
@@ -26,24 +26,72 @@ The app is being built screen by screen. The four tabs are finished: **Home**, *
 - **Your PIN code:** choose a new one in three steps. You can also let the app lock itself when you are away for a minute.
 - **Your profile:** your photo, name and e-mail address. A new address needs your password.
 - **Your password:** while you type, you see what is still missing and whether the password is weak, good or strong. A new password comes with a new recovery code.
-- **Delete your account:** the app shows what disappears, asks for your password or your PIN code, and then asks once more if you are sure. Everything is then removed, on the phone and in the database.
+- **Delete your account:** the app shows what disappears, asks for your password or your PIN code, and then asks once more if you are sure. Everything is then removed, on your device and in the database.
 - **Two color themes:** pink or olive, both in light and dark. You see the theme right away, and it is saved with your account.
 - **Your own categories:** a name and one of 60 icons. Change or delete them later: entries that already use a deleted category keep its name.
 - **Save as PDF:** a month or a whole year as a document with the same tiles as the app: the totals, the expenses per category and every entry by date. The layout is always the same: a quiet month fits on one page, and in a busy one the list of entries continues on the next. It uses the colors of your theme, and the pop-up shows it before you save it.
 - **Details everywhere:** tap an amount, a day, a week or a category and a pop-up shows every entry behind it.
-- **Offline first:** every change is saved on the phone and then sent to the database, as soon as there is a connection.
-
-![Four pop-ups: the entries of a day, saving a PDF, your profile with the themes, and changing your password](docs/popups.webp)
-
-![Four login screens: welcome, making an account, the recovery code, and choosing a PIN code](docs/login.webp)
-
-![Four pop-ups for the superadmin: the list of users, the role of a user, the code of an invitation, and deleting a user with the PIN code](docs/users.webp)
-
-![Two pages of the PDF: the first page of a month and the first page of a year](docs/pdf.webp)
-
-The app is made for the iPhone first, but it also runs on a computer. There, Home, Month, Year and Settings use the full width of a laptop or a large screen, and everything you swipe on the iPhone has arrows or a scrollbar for the mouse. Month then shows the calendar, the weeks, the categories and all entries side by side, and Year shows the months next to the categories. Settings groups everything in three panels. The forms open in a window on top of the page you came from. Coming next: the same for the pop-ups and the login screens.
+- **Offline first:** every change is saved on your device and then sent to the database, as soon as there is a connection.
 
 Amounts are stored in whole cents, so nothing ever gets lost in rounding. Old accounting habits die hard.
+
+## Screenshots
+
+- [Mobile version](#mobile-version): the screens, the pop-ups, the users and the login screens on an iPhone
+- [Desktop version](#desktop-version): the screens, the forms, the pop-ups and the users on a laptop or a large screen
+- [PDF](#pdf): the same document on both
+
+### Mobile version
+
+The app is made for the iPhone first. The tabs are at the bottom, within reach of your thumb, and you swipe through the categories, the icons and the latest entries.
+
+#### The screens
+
+![Six screens on an iPhone: the home screen, the month with its calendar, the year per month, the year per category, the settings and adding an expense](docs/iphone/screens.webp)
+
+#### The pop-ups
+
+![Four pop-ups on an iPhone: the entries of a day, saving a PDF, your profile with the themes, and changing your password](docs/iphone/pop-ups.webp)
+
+#### The users
+
+Only a superadmin sees these.
+
+![Four pop-ups on an iPhone: the list of users, the role of a user, the code of an invitation, and deleting a user with the PIN code](docs/iphone/users.webp)
+
+#### The login screens
+
+![Four login screens on an iPhone: welcome, making an account, the recovery code, and choosing a PIN code](docs/iphone/login.webp)
+
+### Desktop version
+
+On a laptop or a large screen, the app uses the full width, and everything you swipe on the iPhone has arrows or a scrollbar for the mouse.
+
+#### The screens
+
+Month shows the calendar, the weeks, the categories and all entries side by side. Year shows the months next to the categories, and Settings groups everything in three panels.
+
+![The four tabs on a desktop: Home, Month, Year and Settings](docs/desktop/screens.webp)
+
+#### The forms
+
+A form opens in a window on top of the page you came from, with everything in one view.
+
+![Two forms on a desktop: adding an expense, and adding your own category with an icon](docs/desktop/forms.webp)
+
+#### The pop-ups
+
+Every pop-up has the same size as the forms. Next to a list you also see its total, a chart and the largest categories or the figures behind it. Your photo, name, e-mail address and theme are together in one window.
+
+![Four pop-ups on a desktop: the expenses of a week, saving a PDF, your profile with the themes, and changing your password](docs/desktop/pop-ups.webp)
+
+#### The users
+
+![Four pop-ups on a desktop: the list of users, the role of a user with what each role can do, the code of an invitation, and deleting a user](docs/desktop/users.webp)
+
+### PDF
+
+![Two pages of the PDF: the first page of a month and the first page of a year](docs/pdf.webp)
 
 ## Built with
 
@@ -172,6 +220,8 @@ budget_app_geldwijs_app/
     models/         The types of the data
     platform/       The connection with the API, and a demo version
 docs/               The images of this README
+  iphone/           The mobile version
+  desktop/          The desktop version
 ```
 
 ## Author
