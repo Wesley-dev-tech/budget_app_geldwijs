@@ -1,6 +1,6 @@
 import { Component, ElementRef, computed, effect, inject, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faCalendar, faCalendarDay, faChevronLeft, faChevronRight, faFileArrowDown, faWallet, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faCalendar, faCalendarDay, faChevronLeft, faChevronRight, faFileArrowDown, faMinus, faPlus, faWallet, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { Modal } from '../../directives/modal';
 import { Swipe, slideIn } from '../../directives/swipe';
 import { saveFile } from '../../platform/platform';
@@ -11,6 +11,7 @@ import { addMonths, capitalize, monthName } from '../../services/dates';
 import { euro } from '../../services/money';
 import { Notices } from '../../services/notices';
 import { PdfWindow } from '../../services/pdf-window';
+import { Screen } from '../../services/screen';
 import { Theme } from '../../services/theme';
 import { balanceName, total } from '../../services/totals';
 import { View } from '../../services/view';
@@ -42,6 +43,10 @@ import { PdfPage } from '../pdf-page/pdf-page';
           }
           <small>Bladzijde {{ page() + 1 }} van {{ pages().length || 1 }}</small>
         </button>
+        @if (screen.isDesktop() && pages().length > 1) {
+          <button type="button" class="rond pdfvorige" aria-label="Vorige bladzijde" (click)="turn(-1)"><fa-icon [icon]="faChevronLeft" /></button>
+          <button type="button" class="rond pdfvolgende" aria-label="Volgende bladzijde" (click)="turn(1)"><fa-icon [icon]="faChevronRight" /></button>
+        }
         <button type="button" class="detailtegel" [attr.aria-pressed]="!wholeYear()" (click)="choose(false)">
           <fa-icon [icon]="faCalendarDay" />
           <b>Maand</b>
@@ -62,6 +67,18 @@ import { PdfPage } from '../pdf-page/pdf-page';
             <fa-icon [icon]="faChevronRight" />
           </button>
         </div>
+        @if (screen.isDesktop()) {
+          <div class="detailtegel">
+            <fa-icon [icon]="faPlus" />
+            <small>Inkomsten</small>
+            <b>{{ euro(income()) }}</b>
+          </div>
+          <div class="detailtegel">
+            <fa-icon [icon]="faMinus" />
+            <small>Uitgaven</small>
+            <b>{{ euro(expense()) }}</b>
+          </div>
+        }
         <div class="detailtegel">
           <fa-icon [icon]="faWallet" />
           <small>{{ balanceName() }}</small>
@@ -69,6 +86,9 @@ import { PdfPage } from '../pdf-page/pdf-page';
         </div>
       </div>
       <div class="row g-2 venster-voet">
+        @if (screen.isDesktop()) {
+          <div class="col"><button type="button" class="knop licht" (click)="pdfWindow.close()">Annuleren</button></div>
+        }
         <div class="col">
           <button type="button" class="knop framboos" [disabled]="!list().length || !pages().length" (click)="save()">
             <fa-icon [icon]="faFileArrowDown" />
@@ -86,6 +106,7 @@ export class PdfDialog {
   private clock = inject(Clock);
   private notices = inject(Notices);
   theme = inject(Theme);
+  screen = inject(Screen);
   private sheet = viewChild('sheet', { read: ElementRef });
 
   faCalendar = faCalendar;
@@ -93,6 +114,8 @@ export class PdfDialog {
   faChevronLeft = faChevronLeft;
   faChevronRight = faChevronRight;
   faFileArrowDown = faFileArrowDown;
+  faMinus = faMinus;
+  faPlus = faPlus;
   faWallet = faWallet;
   faXmark = faXmark;
 
