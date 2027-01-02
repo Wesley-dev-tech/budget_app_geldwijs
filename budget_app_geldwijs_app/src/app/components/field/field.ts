@@ -4,7 +4,7 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import { iconOf } from '../../services/icons';
 
-// Een invulveld op een regel met een icoon ervoor. Een wachtwoord kan je tonen met het oogje.
+// Een invulveld op een regel met een icoon ervoor. Het oogje bij een wachtwoord toont of je het nu kan lezen: open of doorstreept.
 // Het werkt met [formField] van Signal Forms: dat vult value in, en maxLength uit de regels van het formulier.
 @Component({
   selector: 'label[appField]',
@@ -18,7 +18,7 @@ import { iconOf } from '../../services/icons';
            [attr.autocapitalize]="type() === 'text' && !numeric() ? capitals() : 'none'" autocorrect="off" spellcheck="false" />
     @if (type() === 'password') {
       <button type="button" class="oog" [attr.aria-label]="shown() ? 'Wachtwoord verbergen' : 'Wachtwoord tonen'" (click)="shown.set(!shown())">
-        <fa-icon [icon]="shown() ? faEyeSlash : faEye" />
+        <fa-icon [icon]="shown() ? faEye : faEyeSlash" />
       </button>
     }
   `
