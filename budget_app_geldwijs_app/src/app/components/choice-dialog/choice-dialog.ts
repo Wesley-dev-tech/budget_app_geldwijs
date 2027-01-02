@@ -1,13 +1,15 @@
-import { Component, input, model, output } from '@angular/core';
+import { Component, inject, input, model, output } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faXmark } from '@fortawesome/free-solid-svg-icons';
 import { Modal } from '../../directives/modal';
+import { Screen } from '../../services/screen';
 import { iconOf } from '../../services/icons';
 
 export interface Choice<T> {
   value: T;
   icon: string;
   name: string;
+  text?: string;   // een zin eronder, enkel op een computer
 }
 
 let count = 0;
@@ -27,16 +29,25 @@ let count = 0;
         </div>
         <button type="button" class="rond sluit" aria-label="Sluiten" (click)="closed.emit()"><fa-icon [icon]="faXmark" /></button>
       </div>
+      <ng-content select="[uitleg]" />
       <div class="keuzetegels">
         @for (choice of choices(); track choice.value) {
           <button type="button" class="tegel" [attr.aria-pressed]="choice.value === chosen()" (click)="chosen.set(choice.value)">
             <fa-icon [icon]="iconOf(choice.icon)" />
-            <span>{{ choice.name }}</span>
+            <span>
+              {{ choice.name }}
+              @if (screen.isDesktop() && choice.text) {
+                <small>{{ choice.text }}</small>
+              }
+            </span>
           </button>
         }
       </div>
       <div class="keuzebeeld"><ng-content /></div>
       <div class="row g-2 venster-voet">
+        @if (screen.isDesktop()) {
+          <div class="col"><button type="button" class="knop licht" (click)="closed.emit()">Annuleren</button></div>
+        }
         <div class="col">
           <button type="button" class="knop framboos" (click)="confirmed.emit()">
             <fa-icon [icon]="iconOf(buttonIcon())" />
@@ -58,6 +69,8 @@ export class ChoiceDialog<T> {
   buttonIcon = input('check');
   confirmed = output<void>();
   closed = output<void>();
+
+  screen = inject(Screen);
 
   faXmark = faXmark;
   iconOf = iconOf;
