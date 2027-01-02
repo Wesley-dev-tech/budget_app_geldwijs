@@ -21,7 +21,7 @@ const HALF = (INNER - 2 * PAD - 32) / 2;          // een lijst heeft 2 kolommen
 const COLUMNS = [LEFT + PAD, RIGHT - PAD - HALF];
 const ICON = 32;
 const HIGH = 56;                                  // en nooit hoger
-const FEW = 4;                                    // zoveel regels staan er minstens samen op een blad
+const FEW = 3;                                    // zoveel regels staan er minstens samen op een blad
 const LINE = 18;                                  // een extra regel bij een lange omschrijving
 const TOP = 40 + 54 + GAP + 52 + GAP;             // onder de titel van het blad
 
