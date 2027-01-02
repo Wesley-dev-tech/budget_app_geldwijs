@@ -6,17 +6,22 @@ import { Modal } from '../../directives/modal';
 import { Account } from '../../services/account';
 import { Lock, PIN_LENGTH } from '../../services/lock';
 import { Notices } from '../../services/notices';
+import { Screen } from '../../services/screen';
 import { matches } from '../../services/secret';
+import { InfoTile } from '../info-tile/info-tile';
 import { PinPad } from '../pin-pad/pin-pad';
 
 type Step = 'current' | 'new' | 'again';
+const TEXTS: Record<Step, string> = {
+  current: 'Om zeker te zijn dat jij het bent', new: `Kies ${PIN_LENGTH} cijfers`, again: `Dezelfde ${PIN_LENGTH} cijfers ter controle`
+};
 const TITLES: Record<Step, string> = { current: 'Huidige pincode', new: 'Nieuwe pincode', again: 'Nog een keer' };
 
 // Het venster om een nieuwe pincode te kiezen: eerst de huidige, dan twee keer de nieuwe.
 // Onderaan staat het automatisch vergrendelen.
 @Component({
   selector: 'app-pin-dialog',
-  imports: [FaIconComponent, Modal, PinPad],
+  imports: [FaIconComponent, InfoTile, Modal, PinPad],
   template: `
     <dialog class="venster" aria-labelledby="pin-title" [appModal]="notices.current() === null" (closed)="close()">
       <div class="venster-kop">
@@ -29,14 +34,30 @@ const TITLES: Record<Step, string> = { current: 'Huidige pincode', new: 'Nieuwe 
       </div>
       <div class="pinvak">
         <app-pin-pad [flat]="true" [check]="check" (typed)="errorMessage.set('')">
-          <span><b aria-live="polite">{{ TITLES[step()] }}</b><small>Stap {{ number() }} van {{ steps.length }}</small></span>
+          @if (!screen.isDesktop()) {
+            <span><b aria-live="polite">{{ TITLES[step()] }}</b><small>Stap {{ number() }} van {{ steps.length }}</small></span>
+          }
         </app-pin-pad>
+        @if (screen.isDesktop()) {
+          @for (name of steps; track name) {
+            <app-info-tile [class.actief]="name === step()" [attr.aria-current]="name === step() ? 'step' : null" [mark]="'' + ($index + 1)"
+                           [title]="TITLES[name]" [text]="textOf(name)" />
+          }
+          @if (steps.length < 3) {
+            <app-info-tile icon="life-ring" title="Later vergeten?" text="Dan open je met je wachtwoord" />
+          }
+        }
         <button type="button" class="keuzerij" role="switch" [attr.aria-checked]="autoLock()" (click)="toggleAutoLock()">
           <span class="vak"><fa-icon [icon]="faClock" /></span>
           <span><b>Automatisch vergrendelen</b><small>Na 1 minuut buiten de app</small></span>
           <span class="schakel"></span>
         </button>
       </div>
+      @if (screen.isDesktop()) {
+        <div class="row g-2 venster-voet alleen-links">
+          <div class="col"><button type="button" class="knop licht" (click)="close()">Annuleren</button></div>
+        </div>
+      }
     </dialog>
   `
 })
@@ -45,6 +66,7 @@ export class PinDialog {
   private account = inject(Account);
   private lock = inject(Lock);
   notices = inject(Notices);
+  screen = inject(Screen);
   private pad = viewChild.required(PinPad);
 
   faClock = faClock;
@@ -53,16 +75,26 @@ export class PinDialog {
 
   TITLES = TITLES;
 
+
   // Wie enkel Face ID gebruikt, heeft nog geen huidige pincode
   steps: Step[] = this.lock.hasPin() ? ['current', 'new', 'again'] : ['new', 'again'];
   step = signal<Step>(this.steps[0]);
   number = computed(() => this.steps.indexOf(this.step()) + 1);
-  subtitle = computed(() => (this.step() === 'current' ? `Een nieuwe in ${this.steps.length} stappen` : `Kies ${PIN_LENGTH} cijfers`));
+  subtitle = computed(() => {
+    if (this.screen.isDesktop()) {
+      return `Stap ${this.number()} van ${this.steps.length}`;
+    }
+    return this.step() === 'current' ? `Een nieuwe in ${this.steps.length} stappen` : `Kies ${PIN_LENGTH} cijfers`;
+  });
   autoLock = computed(() => !!this.account.current()?.autoLock);
   errorMessage = signal('');
 
   private previous = '';   // de huidige pincode, na de eerste stap
   private chosen = '';     // de nieuwe, na de tweede stap
+
+  textOf(step: Step) {
+    return step === 'new' && this.steps.length === 3 ? `${PIN_LENGTH} cijfers, een andere dan nu` : TEXTS[step];
+  }
 
   close() {
     this.router.navigate(['/instellingen']);
