@@ -9,8 +9,11 @@ import { messageOf } from '../../services/api';
 import { firstError } from '../../services/form-errors';
 import { Lock } from '../../services/lock';
 import { Notices } from '../../services/notices';
+import { Screen } from '../../services/screen';
 import { Users } from '../../services/users';
+import { Face } from '../face/face';
 import { Field } from '../field/field';
+import { InfoTile } from '../info-tile/info-tile';
 import { PinPad } from '../pin-pad/pin-pad';
 import { iconOf } from '../../services/icons';
 
@@ -26,7 +29,7 @@ const LOSSES = [
 // of de pincode, en daarna nog eens zeggen dat je zeker bent.
 @Component({
   selector: 'app-delete-dialog',
-  imports: [FaIconComponent, Field, FormField, Modal, PinPad],
+  imports: [Face, FaIconComponent, Field, FormField, InfoTile, Modal, PinPad],
   template: `
     <dialog class="venster" aria-labelledby="delete-title" [appModal]="isOpen()" (closed)="close()">
       <div class="venster-kop">
@@ -40,6 +43,23 @@ const LOSSES = [
         }
         <button type="button" class="rond sluit" aria-label="Sluiten" (click)="close()"><fa-icon [icon]="faXmark" /></button>
       </div>
+      @if (screen.isDesktop()) {
+        @if (!withPin()) {
+          <div class="donker wietegel">
+            <app-face [photo]="other() ? '' : account.avatar()" />
+            <span>
+              <b>{{ other() ? other()!.name : account.name() }}</b>
+              <small>{{ other() ? other()!.email : account.current()?.email }}</small>
+            </span>
+          </div>
+        }
+        @for (loss of LOSSES; track loss.icon) {
+          <app-info-tile [icon]="loss.icon" [title]="other() ? loss.other : loss.own" [text]="loss.text" />
+        }
+        @if (!account.canConfirmWithPin()) {
+          <app-info-tile icon="exclamation" title="Weg is voorgoed weg" text="Er is geen kopie van" />
+        }
+      }
       @if (account.canConfirmWithPin()) {
         <div class="bevestigkeuze">
           <div class="wissel" role="group" aria-label="Bevestigen met" [attr.data-stand]="withPin() ? 1 : 0">
@@ -51,34 +71,49 @@ const LOSSES = [
       @if (withPin()) {
         <div class="pinvak">
           <app-pin-pad [flat]="true" [check]="checkPin" (typed)="errorMessage.set('')">
-            <span>
-              <b>Je pincode</b>
-              <small>Om te bevestigen</small>
-            </span>
+            @if (!screen.isDesktop()) {
+              <span>
+                <b>Je pincode</b>
+                <small>Om te bevestigen</small>
+              </span>
+            }
           </app-pin-pad>
         </div>
       } @else {
         <form class="stapvorm" novalidate (submit)="checkPassword($event)" (input)="errorMessage.set('')">
-          <ul class="verdwijnt" aria-label="Dit verdwijnt voorgoed">
-            @for (loss of LOSSES; track loss.icon) {
-              <li>
-                <span class="vak"><fa-icon [icon]="iconOf(loss.icon)" /></span>
-                <span>
-                  <b>{{ other() ? loss.other : loss.own }}</b>
-                  <small>{{ loss.text }}</small>
-                </span>
-              </li>
+          @if (screen.isDesktop()) {
+            <label appField class="rechts" icon="key" label="Je wachtwoord" hint="Zo weten we dat jij het bent" type="password"
+                   autocomplete="current-password" [tile]="true" [formField]="deleteForm.password"></label>
+            @for (step of steps(); track step.title) {
+              <app-info-tile class="rechts" [mark]="'' + ($index + 1)" [title]="step.title" [text]="step.text" />
             }
-          </ul>
-          <div class="stapvelden">
-            <label appField icon="key" label="Je wachtwoord" type="password" autocomplete="current-password"
-                   [formField]="deleteForm.password"></label>
-          </div>
+          } @else {
+            <ul class="verdwijnt" aria-label="Dit verdwijnt voorgoed">
+              @for (loss of LOSSES; track loss.icon) {
+                <li>
+                  <span class="vak"><fa-icon [icon]="iconOf(loss.icon)" /></span>
+                  <span>
+                    <b>{{ other() ? loss.other : loss.own }}</b>
+                    <small>{{ loss.text }}</small>
+                  </span>
+                </li>
+              }
+            </ul>
+            <div class="stapvelden">
+              <label appField icon="key" label="Je wachtwoord" type="password" autocomplete="current-password"
+                     [formField]="deleteForm.password"></label>
+            </div>
+          }
           <div class="row g-2 venster-voet">
             <div class="col"><button type="button" class="knop licht" (click)="cancel()">Annuleren</button></div>
             <div class="col"><button type="submit" class="knop framboos" [disabled]="sending()">Verder</button></div>
           </div>
         </form>
+      }
+      @if (screen.isDesktop() && withPin()) {
+        <div class="row g-2 venster-voet alleen-links">
+          <div class="col"><button type="button" class="knop licht" (click)="cancel()">Annuleren</button></div>
+        </div>
       }
     </dialog>
   `
@@ -91,6 +126,7 @@ export class DeleteDialog implements OnInit {
   private users = inject(Users);
   account = inject(Account);
   notices = inject(Notices);
+  screen = inject(Screen);
   private pad = viewChild(PinPad);
 
   faArrowLeft = faArrowLeft;
@@ -106,6 +142,14 @@ export class DeleteDialog implements OnInit {
     return user && !this.users.isMe(user) ? user : null;
   });
   warning = computed(() => (!this.other() && this.users.isLastSuperadmin() ? 'Je bent de enige superadmin' : 'Dit kan je niet ongedaan maken'));
+
+  // Hoe het verwijderen verloopt, voor een computer
+  steps = computed(() => [
+    { title: 'Bevestig dat jij het bent', text: this.account.canConfirmWithPin() ? 'Met je wachtwoord of je pincode' : 'Met je wachtwoord' },
+    { title: 'Kies Verder', text: 'Er is dan nog niets gewist' },
+    { title: 'Zeg dat je zeker bent', text: 'Pas dan verdwijnt het account' },
+    { title: 'Klaar', text: 'Alles is meteen gewist' }
+  ]);
 
   deleteModel = signal({ password: '' });
 
