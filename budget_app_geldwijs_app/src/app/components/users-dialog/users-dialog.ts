@@ -3,6 +3,7 @@ import { Router, RouterOutlet } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faArrowLeft, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { Modal } from '../../directives/modal';
+import { Screen } from '../../services/screen';
 import { UserAdmin, userIcon } from '../../services/user-admin';
 import { Users } from '../../services/users';
 import { View } from '../../services/view';
@@ -44,6 +45,7 @@ export class UsersDialog implements OnInit, OnDestroy {
   private router = inject(Router);
   private users = inject(Users);
   private view = inject(View);
+  private screen = inject(Screen);
   admin = inject(UserAdmin);
 
   faArrowLeft = faArrowLeft;
@@ -68,6 +70,9 @@ export class UsersDialog implements OnInit, OnDestroy {
     }
     if (user && next === 'herstellen') {
       return { icon: 'life-ring', title: 'Toegang herstellen', text: user.email };
+    }
+    if (user && this.screen.isDesktop()) {
+      return { icon: 'users', title: 'Gebruiker', text: 'Rol en toegang', canGoBack: true };
     }
     if (user) {
       return { icon: userIcon(user), title: user.name ?? '', text: user.email, canGoBack: true };

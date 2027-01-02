@@ -6,15 +6,25 @@ import { ListedUser, RoleCode } from '../../models/user';
 import { Notices } from '../../services/notices';
 import { UserAdmin, roleName } from '../../services/user-admin';
 import { Users } from '../../services/users';
+import { Screen } from '../../services/screen';
+import { Face } from '../face/face';
 import { RoleChoice } from '../role-choice/role-choice';
+import { RoleTable } from '../role-table/role-table';
 
 // Een gebruiker: zijn rol wijzigen, zijn toegang herstellen of zijn account verwijderen
 @Component({
   selector: 'app-user-role',
-  imports: [FaIconComponent, RoleChoice, RouterLink],
+  imports: [Face, FaIconComponent, RoleChoice, RoleTable, RouterLink],
   host: { style: 'display: contents' },
   template: `
     @if (user(); as user) {
+      @if (screen.isDesktop()) {
+        <div class="donker wietegel">
+          <app-face photo="" />
+          <span><b>{{ user.name }}</b><small>{{ user.email }}</small></span>
+        </div>
+        <app-role-table class="rechts" [chosen]="role()" />
+      }
       <div class="rolkeuze" role="radiogroup" aria-label="Rol">
         <app-role-choice [(value)]="role" (click)="admin.errorMessage.set('')" />
         @if (users.isMe(user)) {
@@ -35,13 +45,27 @@ import { RoleChoice } from '../role-choice/role-choice';
             <fa-icon [icon]="faChevronRight" />
           </button>
         }
+        @if (screen.isDesktop()) {
+          <button type="button" class="keuzerij" routerLink="verwijderen">
+            <span class="vak"><fa-icon [icon]="faTrashCan" /></span>
+            <span>
+              <b>Account verwijderen</b>
+              <small>Dit kan je niet ongedaan maken</small>
+            </span>
+            <fa-icon [icon]="faChevronRight" />
+          </button>
+        }
       </div>
       <div class="row g-2 venster-voet">
         <div class="col">
-          <button type="button" class="knop licht" routerLink="verwijderen">
-            <fa-icon [icon]="faTrashCan" />
-            Verwijderen
-          </button>
+          @if (screen.isDesktop()) {
+            <button type="button" class="knop licht" (click)="admin.openList()">Annuleren</button>
+          } @else {
+            <button type="button" class="knop licht" routerLink="verwijderen">
+              <fa-icon [icon]="faTrashCan" />
+              Verwijderen
+            </button>
+          }
         </div>
         <div class="col">
           <button type="button" class="knop framboos" [disabled]="admin.sending() || role() === user.roleCode" (click)="save(user)">
@@ -60,6 +84,7 @@ export class UserRole implements OnInit {
   private notices = inject(Notices);
   users = inject(Users);
   admin = inject(UserAdmin);
+  screen = inject(Screen);
 
   faCheck = faCheck;
   faChevronRight = faChevronRight;
